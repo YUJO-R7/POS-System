@@ -1,0 +1,363 @@
+import java.util.Scanner;
+
+public class ComProgProjectPOS {
+    //Array Capacities
+    private static final int MAX_CATALOG_ITEMS = 50;
+    private static final int MAX_ORDER_LINES = 50;
+    private static final int MAX_TRANSACTIONS = 100;
+
+    //Tax and Discount Rates
+    private static final double VAT_RATE = 0.12;
+    private static final double SC_PWD_DISCOUNT = 0.20;
+
+    //Catalog Array
+    private static String[] itemNames = new String[MAX_CATALOG_ITEMS];
+    private static double[] itemPrices = new double[MAX_CATALOG_ITEMS];
+    private static int catalogCount = 0;
+
+
+    //Catalog History
+    private static String[] transactionIds = new String[MAX_TRANSACTIONS];
+    private static double[] transactionTotals = new double[MAX_TRANSACTIONS];
+    private static int transactionCount = 0;
+    private static int nextTransactionNumber = 1;
+
+    public static void main(String[] args) {
+        Scanner input = new Scanner(System.in);
+
+        boolean running = true;
+
+        while (running) {
+            printMainMenu();
+            int choice = readInt(input, "Choose an Option: ");
+            switch (choice) {
+                case 1:
+                    addCatalogItem(input);
+                    break;
+                case 2:
+                    viewCatalog();
+                    break;
+                case 3:
+                    processOrder(input);
+                    break;
+                case 4:
+                    viewTransactionHistory();
+                    break;
+                case 5:
+                    editCatalogItem(input);
+                    break;
+                case 6:
+                    removeCatalogItem(input);
+                    break;
+                case 7:
+                    running = false;
+                    System.out.println("Exiting POS System");
+                    break;
+                default:
+                    System.out.println("Invalid Option, Enter only 1 to 7");
+            }
+        }
+        input.close();
+
+    }
+
+    //Input Helpers (read a whole line so no leftover newline, and ask again on bad input)
+    private static int readInt(Scanner in, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            try {
+                return Integer.parseInt(in.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.println("Enter a whole number.");
+            }
+        }
+    }
+
+    private static double readDouble(Scanner in, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            try {
+                return Double.parseDouble(in.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.println("Enter a valid number.");
+            }
+        }
+    }
+
+
+    private static void printMainMenu() {
+        System.out.println("\n====Point of Sale System====");
+        System.out.println("1.) Add Product to Catalog");
+        System.out.println("2.) View Product Catalog");
+        System.out.println("3.) Process New Order");
+        System.out.println("4.) View Transaction History");
+        System.out.println("5.) Edit Catalog Item");
+        System.out.println("6.) Remove Catalog Item");
+        System.out.println("7.) Exit");
+    }
+
+    private static void addItemToArrays (String name, double price) {
+        if (catalogCount < MAX_CATALOG_ITEMS) {
+            itemNames[catalogCount] = name;
+            itemPrices[catalogCount] = price;
+            catalogCount++;
+        }
+    }
+
+    private static void addCatalogItem (Scanner input){
+        if (catalogCount >= MAX_CATALOG_ITEMS) {
+            System.out.println("Catalog is full (Maximum of " + MAX_CATALOG_ITEMS + " Items)");
+            return;
+        }
+        System.out.print("Enter Item Name: ");
+        String itemName = input.nextLine().trim();
+        if (itemName.isEmpty()) {
+            System.out.println("Item Name Cannot be Blank");
+            return;
+        }
+        double price = readDouble(input, "Enter Item Price: ");
+        if (price < 0) {
+            System.out.println("Price Cannot be Negative");
+            return;
+        }
+        addItemToArrays(itemName, price);
+
+        System.out.printf("Added '%s' (%.2f) to Catalog.%n", itemName, price);
+    }
+
+    private static void viewCatalog() {
+        System.out.println("====Item Catalog====");
+        if (catalogCount == 0) {
+            System.out.println("No Items in Catalog Yet");
+            return;
+        }
+
+        for (int i = 0; i < catalogCount; i++) {
+            System.out.printf("%d. %-22s %.2f%n", (i + 1), itemNames[i], itemPrices[i]);
+        }
+    }
+
+    private static void editCatalogItem(Scanner input) {
+        viewCatalog();
+        if (catalogCount == 0) return;
+
+        int choice = readInt(input, "Item number to edit (0 to cancel): ");
+        if (choice == 0) return;
+        if (choice < 1 || choice > catalogCount) {
+            System.out.println("Invalid item number");
+            return;
+        }
+        int i = choice - 1;
+
+        System.out.print("New name (Enter to keep '" + itemNames[i] + "'): ");
+        String name = input.nextLine().trim();
+        if (!name.isEmpty()) itemNames[i] = name;
+
+        System.out.print("New price (Enter to keep " + itemPrices[i] + "): ");
+        String priceText = input.nextLine().trim();
+        if (!priceText.isEmpty()) {
+            try {
+                double price = Double.parseDouble(priceText);
+                if (price < 0) {
+                    System.out.println("Price can't be negative, kept old price.");
+                } else {
+                    itemPrices[i] = price;
+                }
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid price, kept old price.");
+            }
+        }
+        System.out.println("Item updated.");
+    }
+
+    private static void removeCatalogItem(Scanner input) {
+        viewCatalog();
+        if (catalogCount == 0) return;
+
+        int choice = readInt(input, "Item number to remove (0 to cancel): ");
+        if (choice == 0) return;
+        if (choice < 1 || choice > catalogCount) {
+            System.out.println("Invalid item number");
+            return;
+        }
+        int i = choice - 1;
+        String removed = itemNames[i];
+
+        // shift everything after it one slot to the left
+        for (int j = i; j < catalogCount - 1; j++) {
+            itemNames[j] = itemNames[j + 1];
+            itemPrices[j] = itemPrices[j + 1];
+        }
+        catalogCount--;
+        itemNames[catalogCount] = null;
+        itemPrices[catalogCount] = 0;
+
+        System.out.println("Removed '" + removed + "'.");
+    }
+
+    private static void processOrder(Scanner input) {
+        if (catalogCount == 0) {
+            System.out.println("Please Add At least One (1) Product to the Catalog Before Taking an Order");
+            return;
+        }
+        if (transactionCount >= MAX_TRANSACTIONS) {
+            System.out.println("Transaction Log is Full");
+            return;
+        }
+
+        String[] orderNames = new String[MAX_ORDER_LINES];
+        int[] orderQuantities = new int[MAX_ORDER_LINES];
+        double[] orderSubTotals = new double[MAX_ORDER_LINES];
+        int orderLineCount = 0;
+
+        boolean addingProducts = true;
+
+        while (addingProducts) {
+            viewCatalog();
+            System.out.println("0.) Finish Adding Items and Checkout");
+            int itemChoice = readInt(input, "Select Item Number to Add (0 to Checkout): ");
+
+            if (itemChoice == 0) {
+                addingProducts = false;
+            } else if (itemChoice < 1 || itemChoice > catalogCount) {
+                System.out.println("Item Choice is Invalid");
+            } else if (orderLineCount >= MAX_ORDER_LINES) {
+                System.out.println("Maximum Order Capacity is Reached");
+                addingProducts = false;
+            } else {
+                int quantity = readInt(input, "Enter Quantity: ");
+                if (quantity <= 0) {
+                    System.out.println("Quantity Must be at Least 1");
+                    continue;
+                }
+                int index = itemChoice - 1;
+                double lineSubtotal = itemPrices[index] * quantity;
+
+                orderNames[orderLineCount] = itemNames[index];
+                orderQuantities[orderLineCount] = quantity;
+                orderSubTotals[orderLineCount] = lineSubtotal;
+                orderLineCount++;
+
+                System.out.printf("Added %d x %s = %.2f%n", quantity, itemNames[index], lineSubtotal);
+            }
+        } // <-- while (addingProducts) ends HERE, before checkout begins
+
+        if (orderLineCount == 0) {
+            System.out.println("Order cancelled (no items added).");
+            return;
+        }
+
+        double subtotal = 0.0;
+        for (int i = 0; i < orderLineCount; i++) {
+            subtotal += orderSubTotals[i];
+        }
+
+        int discountEligibility;
+        while (true) {
+            discountEligibility = readInt(input, "Senior Citizen/PWD Discount (1 = Yes, 0 = No): ");
+            if (discountEligibility == 0 || discountEligibility == 1) {
+                break;
+            }
+            System.out.println("Please Enter 1 or 0");
+        }
+
+        // Prices are VAT-inclusive, so a regular customer just pays the subtotal.
+        // SC/PWD: the VAT is removed first, then 20% off the VAT-free price.
+        double taxAmount = subtotal - subtotal / (1 + VAT_RATE); // the VAT already inside the price
+        double discountAmount = 0.0;
+        double finalTotal = subtotal;
+
+        switch (discountEligibility) {
+            case 1:
+                discountAmount = (subtotal - taxAmount) * SC_PWD_DISCOUNT; // 20% of the VAT-free price
+                finalTotal = subtotal - taxAmount - discountAmount;
+                break;
+            default:
+                // Not eligible: finalTotal stays equal to subtotal
+                break;
+        }
+
+        System.out.printf("Amount Due: %.2f%n", finalTotal);
+
+        // Payment (ask again until enough, 0 cancels the order)
+        double amountPaid;
+        while (true) {
+            amountPaid = readDouble(input, "Enter Amount Paid (0 to cancel order): ");
+            if (amountPaid == 0) {
+                System.out.println("Order cancelled.");
+                return;
+            }
+            if (amountPaid < finalTotal) {
+                System.out.println("Amount Insufficient");
+            } else {
+                break;
+            }
+        }
+
+        double change = amountPaid - finalTotal;
+
+        String txnId = generateTransactionId();
+        transactionIds[transactionCount] = txnId;
+        transactionTotals[transactionCount] = finalTotal;
+        transactionCount++;
+
+        printReceipt(
+                txnId,
+                orderNames,
+                orderQuantities,
+                orderSubTotals,
+                orderLineCount,
+                subtotal,
+                discountAmount,
+                taxAmount,
+                finalTotal,
+                amountPaid,
+                change
+        );
+    }
+    private static String generateTransactionId() {
+        String id = String.format("TN-%04d", nextTransactionNumber);
+        nextTransactionNumber++;
+        return id;
+    }
+    private static void printReceipt(String txnId, String[] orderNames, int[] orderQuantities, double[] orderSubTotals,  int orderLineCount,
+                                     double subtotal, double discountAmount, double taxAmount, double finalTotal,
+                                     double amountPaid, double change) {
+        String line = "-----------------------------------------------";
+        System.out.println("===============================================");
+        System.out.println("Transaction No. " + txnId);
+        System.out.println(line);
+        for (int i = 0; i < orderLineCount; i++) {
+            System.out.printf("%-18s x%-3d %23.2f%n", orderNames[i], orderQuantities[i], orderSubTotals[i]);
+        }
+        System.out.println(line);
+        System.out.printf("%-24s%23.2f%n", "Subtotal:", subtotal);
+        if (discountAmount > 0) {
+            System.out.printf("%-24s%23.2f%n", "Less VAT (12%):", -taxAmount);
+            System.out.printf("%-24s%23.2f%n", "SC/PWD Discount (20%):", -discountAmount);
+        } else {
+            System.out.printf("%-24s%23.2f%n", "(VAT included 12%):", taxAmount);
+        }
+        System.out.println(line);
+        System.out.printf("%-24s%23.2f%n", "Total:", finalTotal);
+        System.out.printf("%-24s%23.2f%n", "Amount Paid:", amountPaid);
+        System.out.printf("%-24s%23.2f%n", "Change:", change);
+        System.out.println("===============================================");
+    }
+
+    private static void viewTransactionHistory() {
+        System.out.println("\n====Transaction History====");
+        if (transactionCount == 0) {
+            System.out.println("No Completed Transactions Yet");
+            return;
+        }
+
+        double grandTotal = 0;
+        for (int i = 0; i < transactionCount; i++) {
+            System.out.printf("%d. %-10s | Total: %10.2f%n", (i + 1), transactionIds[i], transactionTotals[i]);
+            grandTotal += transactionTotals[i];
+        }
+        System.out.println("-----------------------------------------------");
+        System.out.printf("Total Sales Across %d Transaction(s): %.2f%n", transactionCount, grandTotal);
+    }
+}
